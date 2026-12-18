@@ -333,6 +333,11 @@ func (m *Manager) syncOnce(ctx context.Context, cfg Config, rollback string) (*R
 			res.Error = err.Error()
 			return res, state
 		}
+		// 模板仓（含 nuclei/ 官方模板镜像）tarball 可达数十~上百 MB，
+		// ghintel 默认 90s 客户端超时不够，放宽到 10 分钟。
+		if client.HTTP != nil && client.HTTP.Timeout < 10*time.Minute {
+			client.HTTP.Timeout = 10 * time.Minute
+		}
 	}
 	if m.sleep != nil {
 		client.Sleep = m.sleep
