@@ -192,8 +192,10 @@ func BuildNucleiCmd(ctx context.Context, templatesDir string, a ScanArgs) (*exec
 	if strings.TrimSpace(a.Target) == "" {
 		return nil, nil, fmt.Errorf("target 不能为空")
 	}
-	if _, err := os.Stat(filepath.Join(templatesDir, ".git")); err != nil {
-		return nil, nil, fmt.Errorf("模板树不可用(%s):先等同步器完成初始化", templatesDir)
+	// 目录可能来自 git clone（旧路径）或 tarball 同步（新路径），统一按
+	// 「目录里至少有 yaml 模板」判定可用性。
+	if CountTemplates(templatesDir) == 0 {
+		return nil, nil, fmt.Errorf("模板树不可用(%s):先等模板同步完成（或检查模板源配置）", templatesDir)
 	}
 	timeout := EffectiveTimeout(a.TimeoutTotal)
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
