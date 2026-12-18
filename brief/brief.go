@@ -77,6 +77,47 @@ func (e *Engine) SelectPOCs(q poc.Query) ([]poc.Selection, error) {
 	return e.POCs.Select(q)
 }
 
+// SelectWithIntel 用宿主情报补全 CVE 排序元数据（KEV/EPSS/版本区间）后选择 POC。
+// select_poc 工具走这里；q.Intel 已有值时保留调用方给的元数据。
+func (e *Engine) SelectWithIntel(ctx context.Context, q poc.Query) ([]poc.Selection, error) {
+	if e == nil || e.POCs == nil {
+		return nil, fmt.Errorf("engine 未初始化")
+	}
+	meta := map[string]poc.VulnMeta{}
+	for k, v := range q.Intel {
+		meta[k] = v
+	}
+	if e.Intel != nil && len(q.Products) > 0 {
+		limit := e.IntelLimit
+		if limit <= 0 {
+			limit = 10
+		}
+		products := dedupeProducts(q.Products)
+		if len(products) > 8 {
+			products = products[:8]
+		}
+		for _, p := range products {
+			hits, err := e.Intel.SearchVulns(ctx, p.Vendor, p.Product, p.Version, limit)
+			if err != nil {
+				continue
+			}
+			for _, h := range hits {
+				if _, ok := meta[h.CVEID]; !ok {
+					meta[h.CVEID] = poc.VulnMeta{
+						CVEID:          h.CVEID,
+						KEV:            h.KEV,
+						EPSS:           h.EPSS,
+						CVSS:           h.Score,
+						VersionInRange: h.VersionInRange,
+					}
+				}
+			}
+		}
+	}
+	q.Intel = meta
+	return e.POCs.Select(q)
+}
+
 // Input 是一次简报的输入：观测或指纹/组件二选一（都给则合并）。
 type Input struct {
 	Observation *finger.Observation

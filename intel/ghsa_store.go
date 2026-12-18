@@ -40,6 +40,8 @@ type GhsaSyncResult struct {
 	Merged int `json:"merged"`
 	// Errors 是本轮的错误（按源聚合，不含 token）。
 	Errors []string `json:"errors,omitempty"`
+	// LatestUpdated 是本轮拉到的 advisory 里最晚的 updated_at（游标应推进到它）。
+	LatestUpdated time.Time `json:"latest_updated,omitempty"`
 }
 
 // UpsertGhsa 把一条 GHSA finding 写入库。
@@ -333,6 +335,9 @@ func (s *Store) SyncGhsa(ctx context.Context, c *GhsaClient, since time.Time, ma
 		}
 		for _, a := range advs {
 			f := ParseGhsa(a)
+			if f.Updated.After(res.LatestUpdated) {
+				res.LatestUpdated = f.Updated
+			}
 			outcome, err := s.UpsertGhsa(ctx, f)
 			if err != nil {
 				res.Errors = append(res.Errors, fmt.Sprintf("%s: %v", f.ID, err))
