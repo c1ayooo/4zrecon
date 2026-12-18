@@ -1,0 +1,25 @@
+4zrecon 来源与许可声明
+
+本仓以 GNU Affero General Public License v3.0 发布（全文见 LICENSE），
+随 4zreco 生态同许可演进。以下代码与语义来自作者自有仓库，逐处标注：
+
+- intel/：自 4zreco 仓 vulnintel 包整体抽出（NVD/CISA KEV/GHSA/EPSS/PoC
+  聚合、近期高危快通道、资产指纹联动、nuclei 模板树管理）。存储层换成
+  intel.DB（database/sql 形状）接口，4zreco 的 *db.DB 直接满足；表结构见
+  intel/schema.sql（自 4zreco db/schema.sql 漏洞情报段抽出）。
+  intel/gitsafe.go 自 4zreco/honeyguard 的 git 消毒助手抽出。
+- source/：状态机自 4zrcin internal/rulesource/sync.go 移植（Run 轮询/
+  退避重试/取消/回退/审计/损坏清单拒绝执行）。差异：4zrecon-template 是
+  唯一事实源，本地 tree/ 纯镜像，无 4zrcin 的 operator 所有权合并逻辑。
+- ghintel/：自 4zops/github 整包搬入（与 4zreco/ghintel 同源同形）——
+  GitHub Search（code/repos/commits/issues/users）、contents 原文读取、
+  敏感信息 Monitor（内置检测规则 + 熵校验）、令牌池、查询状态持久化、
+  隔离区（quarantine）与内容守卫（guard）。UA 标识改为 4zrecon-ghintel。
+- finger/：regexps 格式语义对齐 4zrcin 模板仓 fingers/（fingers 引擎）；
+  表达式 DSL 语法/字段/操作符对齐 4zreark internal/recon/fingerprint 的
+  解析器（本仓为等价实现，未直接复制其代码）。
+- brief/ / probe/ / poc/ / kb/ / template/ / cmd/：本仓新写。
+
+迁移计划：4zreco 后续把 vulnintel/ghintel 的引用切到本包（Store 接口同形，
+agent 工具与 server 接线不变）；4zrcin 可将 internal/rulesource 与
+internal/kbsource 换用本包 source（配置回调适配其 rules.Store）。
