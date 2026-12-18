@@ -51,9 +51,11 @@ func ExtractTarball(archive []byte, dest string) error {
 		}
 		switch header.Typeflag {
 		case tar.TypeReg:
-		case tar.TypeDir:
+		case tar.TypeDir, tar.TypeXHeader, tar.TypeXGlobalHeader, tar.TypeGNULongName, tar.TypeGNULongLink:
+			// 目录与 tar 元数据头（GitHub tarball 常见 pax_global_header）跳过。
 			continue
 		default:
+			// 符号链接/硬链接等不收：避免路径逃逸与供应链注入。
 			return fmt.Errorf("拒绝非常规条目 typeflag=%d name=%q", header.Typeflag, header.Name)
 		}
 		raw := strings.TrimPrefix(header.Name, "./")
